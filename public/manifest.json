@@ -1,0 +1,10 @@
+{
+  "name": "StudySeat — Campus Study Table & Chair Booking",
+  "short_name": "StudySeat",
+  "description": "Book outdoor study tables and chairs with QR check-in, pre-booking, overdue alarms, and security return portal.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f4f6f8",
+  "theme_color": "#0f766e",
+  "orientation": "portrait"
+}

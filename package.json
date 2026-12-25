@@ -1,0 +1,16 @@
+{
+  "name": "rakhees-study-seat-booking",
+  "version": "1.0.0",
+  "description": "Mobile-first study table & chair booking website with QR code scanning, pre-booking, overdue alarms, and security admin portal.",
+  "main": "server/index.js",
+  "scripts": {
+    "start": "node server/index.js",
+    "dev": "node --watch server/index.js",
+    "test": "node tests/logic.test.js"
+  },
+  "dependencies": {
+    "express": "^4.21.2",
+    "jsqr": "^1.4.0",
+    "qrcode": "^1.5.4"
+  }
+}
