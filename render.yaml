@@ -1,0 +1,29 @@
+services:
+  - type: web
+    name: rakhees-study-seat-booking
+    runtime: node
+    plan: starter
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /
+    disk:
+      name: study-seat-data
+      mountPath: /opt/render/project/src/data
+      sizeGB: 1
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: ADMIN_USERNAME
+        sync: false
+      - key: ADMIN_PASSWORD
+        sync: false
+      - key: COLLEGE_ACCOUNT_NAME
+        sync: false
+      - key: COLLEGE_UPI_ID
+        sync: false
+      - key: COLLEGE_ACCOUNT_NO
+        sync: false
+      - key: COLLEGE_IFSC
+        sync: false
+      - key: COLLEGE_BANK_NAME
+        sync: false
