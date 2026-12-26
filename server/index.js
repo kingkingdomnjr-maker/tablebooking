@@ -878,7 +878,7 @@ app.get('*', (req, res) => {
 app.listen(PORT, HOST, () => {
   const nowDate = getEffectiveNowDate();
   console.log(`\n================================================`);
-  console.log(`  StudySeat Booking Server Running`);
+  console.log(`  LockIn Booking Server Running`);
   console.log(`  Local URL:  http://localhost:${PORT}`);
   console.log(`  Admin Path: http://localhost:${PORT}/#admin`);
   console.log(`  Admin User: ${ADMIN_USERNAME}`);

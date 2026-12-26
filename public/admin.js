@@ -42,7 +42,7 @@ function renderLoginScreen(container, ctx) {
             <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
           </svg>
         </div>
-        <h2>Security &amp; Admin Portal</h2>
+        <h2 class="page-title">Security &amp; Admin Portal</h2>
         <p class="muted small">Sign in with the security account to scan returned tables/chairs and view overdue students.</p>
       </div>
 
@@ -417,7 +417,7 @@ export async function renderAdminView(container, ctx) {
     <section class="card no-print">
       <div class="card-title-row" style="margin-bottom:10px;">
         <div>
-          <h2>Security Admin Portal</h2>
+          <h2 class="page-title">Security Admin Portal</h2>
           <p class="muted small">Signed in as <strong>${escapeHtml(ctx.adminUsername || 'security')}</strong></p>
         </div>
         <button type="button" class="btn btn-secondary btn-sm" id="admin-logout-btn">Sign Out</button>

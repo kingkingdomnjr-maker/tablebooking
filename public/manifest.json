@@ -1,10 +1,10 @@
 {
-  "name": "StudySeat — Campus Study Table & Chair Booking",
-  "short_name": "StudySeat",
+  "name": "LockIn — Campus Study Booking",
+  "short_name": "LockIn",
   "description": "Book outdoor study tables and chairs with QR check-in, pre-booking, overdue alarms, and security return portal.",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#f4f6f8",
-  "theme_color": "#0f766e",
+  "background_color": "#070b08",
+  "theme_color": "#070b08",
   "orientation": "portrait"
 }

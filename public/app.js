@@ -12,7 +12,7 @@ import {
   isSnoozed,
   stopOverdueAlarm
 } from './alarm.js';
-import { renderBookView, renderPassView, renderScanView } from './student.js';
+import { renderBookView, renderPassView, renderScanView, setBookingMode } from './student.js';
 import { renderAdminView } from './admin.js';
 
 const STORAGE_MY_BOOKING = 'studyseat_my_booking';
@@ -67,34 +67,58 @@ function syncServerClock(serverNowMs) {
   }
 }
 
+function isOpenAtMs(ms, limits) {
+  const openH = limits?.OPEN_HOUR ?? 7;
+  const openM = limits?.OPEN_MINUTE ?? 0;
+  const closeH = limits?.CLOSE_HOUR ?? 19;
+  const closeM = limits?.CLOSE_MINUTE ?? 45;
+  const d = new Date(ms);
+  const mins = d.getHours() * 60 + d.getMinutes();
+  return mins >= openH * 60 + openM && mins < closeH * 60 + closeM;
+}
+
 function updateTopStatus() {
   const pill = document.getElementById('clock-status-pill');
   const banner = document.getElementById('global-banner');
   const cfg = state.config;
-  if (!cfg || !pill || !banner) return;
+  if (!cfg || !pill || !banner) return false;
+  if (document.getElementById('app-shell').classList.contains('hidden')) {
+    banner.classList.add('hidden');
+    return false;
+  }
 
-  const now = new Date(getEffectiveNowMs());
-  const timeStr = formatTime12(now.getTime());
-  pill.textContent = `${cfg.isOpenNow ? 'OPEN' : 'CLOSED'} · ${timeStr}`;
-  pill.className = `status-pill ${cfg.isOpenNow ? 'status-open' : 'status-closed'}`;
+  const nowMs = getEffectiveNowMs();
+  const timeStr = formatTime12(nowMs);
+  const openNow = isOpenAtMs(nowMs, cfg.limits);
+  const changed = cfg.isOpenNow !== openNow;
+  cfg.isOpenNow = openNow;
+
+  pill.textContent = `${openNow ? 'OPEN' : 'CLOSED'} · ${timeStr}`;
+  pill.className = `status-pill ${openNow ? 'status-open' : 'status-closed'}`;
 
   if (cfg.isDemoClock) {
     banner.className = 'global-banner banner-demo no-print';
-    banner.innerHTML = `<span>Demo Clock Active: <strong>${escapeHtml(timeStr)}</strong> (${cfg.isOpenNow ? 'Open' : 'Closed'})</span>`;
+    banner.innerHTML = `<span>Demo Clock Active: <strong>${escapeHtml(timeStr)}</strong> (${openNow ? 'Open' : 'Closed'})</span>`;
     banner.classList.remove('hidden');
-  } else if (!cfg.isOpenNow) {
+  } else if (!openNow) {
     banner.className = 'global-banner banner-closed no-print';
     banner.innerHTML = `<span>Closed from 7:45 PM to 7:00 AM. You can still pre-book for tomorrow!</span>`;
     banner.classList.remove('hidden');
   } else {
     banner.classList.add('hidden');
   }
+  return changed;
 }
 
 function updateActivePassBar() {
   const bar = document.getElementById('active-pass-bar');
   const dot = document.getElementById('nav-pass-dot');
   const b = state.myBooking;
+  if (document.getElementById('app-shell').classList.contains('hidden')) {
+    bar.classList.add('hidden');
+    dot.classList.add('hidden');
+    return;
+  }
 
   if (!b || !b.code || b.status === 'returned' || b.status === 'cancelled' || b.status === 'expired') {
     bar.classList.add('hidden');
@@ -219,6 +243,12 @@ async function refreshMyBooking() {
 
 async function renderCurrentTab() {
   const main = document.getElementById('main-content');
+  if (state.tab !== 'scan') {
+    main.classList.remove('scan-page');
+  }
+  if (state.tab !== 'book') {
+    main.classList.remove('prebooking-theme', 'booking-mode-ontime', 'booking-mode-prebook');
+  }
   updateNavActive();
   updateTopStatus();
   updateActivePassBar();
@@ -246,6 +276,37 @@ function navigate(tab) {
   if (location.hash !== `#${next}`) {
     history.replaceState(null, '', `#${next}`);
   }
+  window.scrollTo({ top: 0, behavior: 'instant' });
+  renderCurrentTab();
+}
+
+function revealApp() {
+  document.getElementById('landing-page').classList.add('hidden');
+  const shell = document.getElementById('app-shell');
+  shell.classList.remove('hidden');
+  shell.removeAttribute('inert');
+  document.body.classList.remove('landing-active');
+}
+
+function showLandingPage() {
+  state.tab = 'book';
+  document.getElementById('landing-page').classList.remove('hidden');
+  const shell = document.getElementById('app-shell');
+  shell.classList.add('hidden');
+  shell.setAttribute('inert', '');
+  document.getElementById('global-banner').classList.add('hidden');
+  document.getElementById('active-pass-bar').classList.add('hidden');
+  document.body.classList.add('landing-active');
+  history.replaceState(null, '', `${location.pathname}${location.search}`);
+  window.scrollTo({ top: 0, behavior: 'instant' });
+}
+
+function openBookingPage(mode, updateHistory = true) {
+  if (!setBookingMode(mode)) return;
+  revealApp();
+  state.tab = 'book';
+  const page = mode === 'prebook' ? 'prebook' : 'ontime';
+  if (updateHistory) history.pushState(null, '', `#booking-${page}`);
   window.scrollTo({ top: 0, behavior: 'instant' });
   renderCurrentTab();
 }
@@ -290,10 +351,28 @@ function setupAlarmDialog() {
 
 function tickLoop() {
   const nowMs = getEffectiveNowMs();
-  updateTopStatus();
+  const openStateChanged = updateTopStatus();
+  if (openStateChanged) {
+    refreshConfig().catch(() => {});
+    if (state.tab === 'book' || state.tab === 'pass') {
+      renderCurrentTab();
+    }
+  }
 
   const b = state.myBooking;
   if (b && b.code) {
+    if (b.status === 'prebooked') {
+      const earlyMs = state.config?.limits?.CHECKIN_EARLY_MS ?? 15 * 60 * 1000;
+      const nowCanCheckIn =
+        nowMs >= b.startMs - earlyMs &&
+        nowMs <= b.endMs &&
+        isOpenAtMs(nowMs, state.config?.limits);
+      if (b.canCheckIn !== nowCanCheckIn) {
+        b.canCheckIn = nowCanCheckIn;
+        if (state.tab === 'pass') renderCurrentTab();
+      }
+    }
+
     // Refresh countdown on pass view
     const cd = document.getElementById('pass-countdown');
     if (cd) {
@@ -333,22 +412,40 @@ async function init() {
   loadPersistedSessions();
   setupAlarmDialog();
 
-  document.getElementById('brand-home').addEventListener('click', () => navigate('book'));
+  document.getElementById('brand-home').addEventListener('click', showLandingPage);
+  document.querySelectorAll('[data-booking-mode]').forEach((btn) => {
+    btn.addEventListener('click', () => openBookingPage(btn.dataset.bookingMode));
+  });
   document.querySelectorAll('.nav-btn').forEach((btn) => {
     btn.addEventListener('click', () => navigate(btn.dataset.tab));
   });
 
   window.addEventListener('hashchange', () => {
     const h = location.hash.replace('#', '');
-    if (['book', 'pass', 'scan', 'admin'].includes(h) && h !== state.tab) {
-      state.tab = h;
-      renderCurrentTab();
+    if (h === 'booking-ontime' || h === 'booking-prebook') {
+      openBookingPage(h === 'booking-prebook' ? 'prebook' : 'ontime', false);
+      return;
+    }
+    if (['book', 'pass', 'scan', 'admin'].includes(h)) {
+      if (h !== state.tab) {
+        revealApp();
+        state.tab = h;
+        renderCurrentTab();
+      }
+      return;
+    }
+    if (!document.getElementById('app-shell').classList.contains('hidden')) {
+      showLandingPage();
     }
   });
 
   const initialHash = location.hash.replace('#', '');
-  if (['book', 'pass', 'scan', 'admin'].includes(initialHash)) {
+  if (initialHash === 'booking-ontime' || initialHash === 'booking-prebook') {
+    setBookingMode(initialHash === 'booking-prebook' ? 'prebook' : 'ontime');
+    revealApp();
+  } else if (['book', 'pass', 'scan', 'admin'].includes(initialHash)) {
     state.tab = initialHash;
+    revealApp();
   }
 
   try {
@@ -363,10 +460,23 @@ async function init() {
       });
     }, 30000);
     setInterval(refreshMyBooking, 15000);
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden) {
+        refreshConfig()
+          .then(() => refreshMyBooking())
+          .then(() => {
+            if (updateTopStatus() && (state.tab === 'book' || state.tab === 'pass')) {
+              renderCurrentTab();
+            }
+            updateActivePassBar();
+          })
+          .catch(() => {});
+      }
+    });
   } catch (err) {
     document.getElementById('main-content').innerHTML = `
       <section class="card">
-        <div class="notice notice-danger">Failed to connect to StudySeat server: ${escapeHtml(err.message)}</div>
+        <div class="notice notice-danger">Failed to connect to LockIn server: ${escapeHtml(err.message)}</div>
       </section>
     `;
   }

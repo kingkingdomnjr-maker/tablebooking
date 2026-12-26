@@ -139,7 +139,7 @@ export function checkBookingAlarmState(booking, nowMs) {
     if (!notifiedOverdueIds.has(booking.id)) {
       notifiedOverdueIds.add(booking.id);
       sendBrowserNotification(
-        'StudySeat: Return Time Over!',
+        'LockIn: Return Time Over!',
         `Please return ${unreturned.map((i) => i.id).join(', ')} to Security immediately.`,
         `overdue-${booking.id}`
       );
@@ -154,7 +154,7 @@ export function checkBookingAlarmState(booking, nowMs) {
     warned5MinIds.add(booking.id);
     playBeepSequence(false);
     sendBrowserNotification(
-      'StudySeat: 5 Minutes Remaining',
+      'LockIn: 5 Minutes Remaining',
       `Your return time for ${unreturned.map((i) => i.id).join(', ')} is in 5 minutes.`,
       `warn-${booking.id}`
     );

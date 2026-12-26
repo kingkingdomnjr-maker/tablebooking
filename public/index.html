@@ -3,17 +3,62 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <meta name="theme-color" content="#0f766e" />
-  <title>StudySeat — Campus Table &amp; Chair Booking</title>
+  <meta name="theme-color" content="#050807" />
+  <title>LockIn — Campus Study Booking</title>
   <link rel="manifest" href="/manifest.json" />
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230f766e'/%3E%3Cpath d='M14 28h36v6H14zM18 34v14h5V34zm23 0v14h5V34zM20 20h24v6H20z' fill='%23fff'/%3E%3C/svg%3E" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23173c2a'/%3E%3Cpath d='M14 28h36v6H14zM18 34v14h5V34zm23 0v14h5V34zM20 20h24v6H20z' fill='%23fff'/%3E%3C/svg%3E" />
   <link rel="stylesheet" href="/styles.css" />
 </head>
-<body>
-  <div id="app-shell" class="app-shell">
+<body class="landing-active">
+  <div class="ambient-fog" aria-hidden="true"></div>
+  <div id="landing-page" class="lockin-page">
+    <section class="lockin-hero" aria-labelledby="lockin-title">
+      <div class="lockin-hero-art" aria-hidden="true"></div>
+      <header class="lockin-landing-header">
+        <a class="lockin-wordmark" href="#lockin-top" aria-label="LockIn home">Lock<span>In</span></a>
+        <a class="lockin-header-link" href="#lockin-choices">Find your table <span aria-hidden="true">↓</span></a>
+      </header>
+      <div class="lockin-hero-copy" id="lockin-top">
+        <p class="lockin-eyebrow">YOUR PLACE TO GET IN THE ZONE</p>
+        <h1 id="lockin-title">Lock<span>In</span></h1>
+        <p>Clear a space. Find your focus.<br />Make the next hour count.</p>
+      </div>
+      <a class="lockin-scroll-cue" href="#lockin-choices">
+        <span>SCROLL TO FIND YOUR SEAT</span>
+        <span class="lockin-scroll-arrow" aria-hidden="true">↓</span>
+      </a>
+    </section>
+
+    <section class="lockin-choices" id="lockin-choices" aria-labelledby="lockin-choices-title">
+      <p class="lockin-eyebrow">YOUR STUDY SESSION STARTS HERE</p>
+      <h2 id="lockin-choices-title">WANT A TABLE?<br /><span>GRAB A TABLE.</span></h2>
+      <p class="lockin-choice-intro">Choose the way you want to lock in.</p>
+      <div class="lockin-choice-grid">
+        <article class="lockin-choice-card lockin-choice-now">
+          <span class="lockin-choice-index">01 / RIGHT NOW</span>
+          <h3>On-Time<br />Booking</h3>
+          <p>Pick your table and chairs, then get started.</p>
+          <button type="button" class="lockin-choice-button" data-booking-mode="ontime">
+            BOOK FOR NOW <span aria-hidden="true">↗</span>
+          </button>
+        </article>
+        <article class="lockin-choice-card lockin-choice-ahead">
+          <span class="lockin-choice-index">02 / PLAN AHEAD</span>
+          <h3>Pre-<br />Booking</h3>
+          <p>Choose a time ahead and save your study spot.</p>
+          <button type="button" class="lockin-choice-button" data-booking-mode="prebook">
+            RESERVE A SPOT <span aria-hidden="true">↗</span>
+          </button>
+        </article>
+      </div>
+      <p class="lockin-footer">LOCKIN · CAMPUS STUDY BOOKING</p>
+    </section>
+  </div>
+
+  <div id="app-shell" class="app-shell hidden" inert>
     <!-- Top Header -->
     <header class="topbar no-print">
-      <button type="button" class="brand" id="brand-home" aria-label="StudySeat Home">
+      <button type="button" class="brand" id="brand-home" aria-label="LockIn Home">
         <span class="brand-icon" aria-hidden="true">
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
             <path d="M4 11h16" />
@@ -25,8 +70,8 @@
           </svg>
         </span>
         <span class="brand-text">
-          <strong>StudySeat</strong>
-          <small>Outdoor Study Booking</small>
+          <strong>Lock<span>In</span></strong>
+          <small>Campus Study Booking</small>
         </span>
       </button>
 

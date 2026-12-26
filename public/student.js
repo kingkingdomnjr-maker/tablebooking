@@ -38,6 +38,16 @@ const draft = {
 let lastScanIdentifyResult = null;
 let lookupResults = null;
 
+export function setBookingMode(mode) {
+  if (mode !== 'ontime' && mode !== 'prebook') return false;
+  if (draft.mode !== mode) {
+    draft.mode = mode;
+    draft.initializedForMode = null;
+    draft.lastAvailability = null;
+  }
+  return true;
+}
+
 function buildDefaultTimes(mode, nowMs) {
   const now = new Date(nowMs);
   if (mode === 'ontime') {
@@ -163,8 +173,15 @@ function renderInventoryMini(inventory) {
       ${inventory
         .map(
           (item) => `
-        <div class="inv-chip is-${escapeHtml(item.status)}">
-          ${escapeHtml(item.id)}
+        <div class="inv-chip is-${escapeHtml(item.status)} type-${escapeHtml(item.type)}">
+          <span class="furniture-silhouette" aria-hidden="true">
+            ${
+              item.type === 'table'
+                ? '<svg viewBox="0 0 32 32"><path d="M4 9h24v4H4zm4 4h3v13H8zm13 0h3v13h-3z" /></svg>'
+                : '<svg viewBox="0 0 32 32"><path d="M8 4h16v12H8zm0 13h16v4H8zm2 3h3v8h-3zm9 0h3v8h-3z" /></svg>'
+            }
+          </span>
+          <strong>${escapeHtml(item.id)}</strong>
           <small>${escapeHtml(statusLabel(item.status))}</small>
         </div>`
         )
@@ -205,6 +222,9 @@ function renderAvailabilityBox(av) {
 export async function renderBookView(container, ctx) {
   const cfg = ctx.config;
   const nowMs = ctx.getEffectiveNowMs();
+  container.classList.toggle('booking-mode-ontime', draft.mode === 'ontime');
+  container.classList.toggle('booking-mode-prebook', draft.mode === 'prebook');
+  container.classList.remove('prebooking-theme');
 
   if (draft.initializedForMode !== draft.mode) {
     const defaults = buildDefaultTimes(draft.mode, nowMs);
@@ -212,12 +232,33 @@ export async function renderBookView(container, ctx) {
     draft.startTime = defaults.startTime;
     draft.endTime = defaults.endTime;
     draft.initializedForMode = draft.mode;
+  } else if (draft.mode === 'ontime') {
+    // Keep on-time defaults fresh if tab stayed open overnight or past start time
+    const todayKey = formatDateInput(nowMs);
+    const [sh, sm] = String(draft.startTime || '00:00').split(':').map(Number);
+    const draftStartMs = draft.date === todayKey
+      ? new Date(new Date(nowMs).getFullYear(), new Date(nowMs).getMonth(), new Date(nowMs).getDate(), sh || 0, sm || 0, 0, 0).getTime()
+      : 0;
+    const isStaleDate = draft.date !== todayKey;
+    const isTooOld = Math.abs(nowMs - draftStartMs) > 8 * 60 * 1000;
+    if (isStaleDate || isTooOld) {
+      const defaults = buildDefaultTimes('ontime', nowMs);
+      draft.date = defaults.date;
+      draft.startTime = defaults.startTime;
+      if (isStaleDate || draft.endTime <= draft.startTime) {
+        draft.endTime = defaults.endTime;
+      }
+    }
   }
 
   const pay = cfg.paymentInfo;
 
   container.innerHTML = `
     <section class="card">
+      <div class="booking-page-intro">
+        <p>${draft.mode === 'ontime' ? 'YOUR SPOT IS READY' : 'MAKE A PLAN. CLAIM YOUR SPACE.'}</p>
+        <h2 class="page-title">${draft.mode === 'ontime' ? 'BOOK FOR NOW' : 'RESERVE A SPOT'}</h2>
+      </div>
       <div class="segmented" role="tablist" aria-label="Booking type">
         <button type="button" class="${draft.mode === 'ontime' ? 'active' : ''}" data-mode="ontime" role="tab" aria-selected="${draft.mode === 'ontime'}">
           On-Time Booking
@@ -346,10 +387,10 @@ export async function renderBookView(container, ctx) {
           ? `
         <div class="payment-card" style="margin-top:16px;">
           <div class="payment-head">
-            <strong style="color:#78350f;">3. College Pre-Booking Fee</strong>
+            <strong>3. College Pre-Booking Fee</strong>
             <span class="fee-badge">₹${pay.amountInr}</span>
           </div>
-          <p class="small" style="margin:0 0 10px;color:#78350f;">
+          <p class="small prebooking-payment-copy" style="margin:0 0 10px;">
             Pay ₹${pay.amountInr} to the college account below, then enter your Transaction ID / UTR to confirm.
           </p>
           <div class="bank-details">
@@ -395,8 +436,7 @@ export async function renderBookView(container, ctx) {
   // Wire mode toggle
   container.querySelectorAll('[data-mode]').forEach((btn) => {
     btn.addEventListener('click', () => {
-      draft.mode = btn.dataset.mode;
-      draft.lastAvailability = null;
+      setBookingMode(btn.dataset.mode);
       renderBookView(container, ctx);
     });
   });
@@ -546,6 +586,12 @@ export function renderPassView(container, ctx) {
   const key = ctx.myBookingKey;
   const nowMs = ctx.getEffectiveNowMs();
 
+  const pageHeadingHtml = b
+    ? `<section class="card page-heading-card">
+        <p class="page-heading-kicker">YOUR CAMPUS SPACE</p>
+        <h2 class="page-title">MY BOOKING</h2>
+      </section>`
+    : '';
   let activeSectionHtml = '';
   if (b) {
     const heroCls = b.isOverdue ? 'is-overdue' : `is-${b.status}`;
@@ -692,28 +738,27 @@ export function renderPassView(container, ctx) {
   }
 
   container.innerHTML = `
+    ${pageHeadingHtml}
     ${activeSectionHtml}
 
-    <section class="card">
-      <h2>${b ? 'Look Up Another Booking' : 'Find My Booking / Pre-Booking Check-In'}</h2>
-      <p class="muted small" style="margin:6px 0 12px;">
+    <section class="card lookup-card">
+      <h2 class="page-title">${b ? 'Look Up Another Booking' : 'Find My Booking / Pre-Booking Check-In'}</h2>
+      <p class="muted small lookup-description">
         Enter your Booking Code (e.g. <strong>SS-AB12C</strong>) or your Student ID &amp; Phone Number to open your pass and scan QR codes.
       </p>
-      <form id="lookup-form" class="form-grid">
+      <form id="lookup-form" class="form-grid lookup-form">
         <div class="field">
           <label for="lk-code">Booking Code</label>
           <input id="lk-code" type="text" placeholder="SS-XXXXX" autocomplete="off" />
         </div>
-        <div class="muted small" style="text-align:center;">— OR —</div>
-        <div class="form-row-2">
-          <div class="field">
-            <label for="lk-sid">Student ID</label>
-            <input id="lk-sid" type="text" placeholder="IT24015" autocomplete="off" />
-          </div>
-          <div class="field">
-            <label for="lk-phone">Phone (10 digits)</label>
-            <input id="lk-phone" type="tel" inputmode="numeric" maxlength="10" placeholder="9876543210" />
-          </div>
+        <div class="muted small lookup-or">— OR —</div>
+        <div class="field">
+          <label for="lk-sid">Student ID</label>
+          <input id="lk-sid" type="text" placeholder="IT24015" autocomplete="off" />
+        </div>
+        <div class="field">
+          <label for="lk-phone">Phone (10 digits)</label>
+          <input id="lk-phone" type="tel" inputmode="numeric" maxlength="10" placeholder="9876543210" />
         </div>
         <button type="submit" class="btn btn-primary btn-block">Find Booking</button>
       </form>
@@ -824,20 +869,21 @@ export function renderPassView(container, ctx) {
 
 export function renderScanView(container, ctx) {
   const res = lastScanIdentifyResult;
+  container.classList.add('scan-page');
 
   container.innerHTML = `
-    <section class="card" style="text-align:center;">
+    <section class="card scan-identify-card" style="text-align:center;">
       <div style="width:64px;height:64px;border-radius:18px;background:var(--primary-soft);color:var(--primary);display:grid;place-items:center;margin:0 auto 12px;">
         <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
           <path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2" />
           <rect x="7" y="7" width="10" height="10" rx="1" />
         </svg>
       </div>
-      <h2>Identify Table or Chair QR</h2>
+      <h2 class="page-title">Identify Table or Chair QR</h2>
       <p class="muted" style="margin:6px 0 16px;">
         Scan the QR code stuck on any study table (T1–T3) or chair (C1–C6) to identify it and check its live availability.
       </p>
-      <button type="button" class="btn btn-primary btn-block" id="open-identify-scanner">Open Camera QR Scanner</button>
+      <button type="button" class="btn btn-primary btn-block scan-camera-button" id="open-identify-scanner">Open Camera QR Scanner</button>
     </section>
 
     ${
@@ -864,12 +910,12 @@ export function renderScanView(container, ctx) {
         : ''
     }
 
-    <section class="card">
+    <section class="card scan-inventory-card">
       <div class="card-title-row">
         <h3>All Furniture Units</h3>
         <span class="muted small">Tap to inspect</span>
       </div>
-      <div class="inv-grid">
+      <div class="inv-grid scan-inventory-grid">
         ${ctx.config.inventory
           .map(
             (item) => `
