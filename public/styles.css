@@ -2698,12 +2698,12 @@ body.intro-active {
 @media (max-width: 640px) {
   .main-content.scan-page {
     min-height: calc(100svh - 140px);
+    gap: 20px;
   }
 
   .scan-page > .scan-identify-card,
   .scan-page > .scan-inventory-card {
-    flex: 1 1 0;
-    min-height: 240px;
+    flex: 1 0 auto;
   }
 
   .scan-page .scan-inventory-grid {
