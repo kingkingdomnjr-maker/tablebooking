@@ -357,6 +357,11 @@ async function init() {
     await renderCurrentTab();
     connectEvents();
     setInterval(tickLoop, 1000);
+    setInterval(() => {
+      refreshConfig().catch((err) => {
+        console.error('Failed to refresh booking status:', err);
+      });
+    }, 30000);
     setInterval(refreshMyBooking, 15000);
   } catch (err) {
     document.getElementById('main-content').innerHTML = `
