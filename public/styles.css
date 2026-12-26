@@ -2650,6 +2650,22 @@ body.intro-active {
     linear-gradient(145deg, #151d17, #0b0f0c 75%);
 }
 
+.scan-identify-icon {
+  display: grid;
+  width: 64px;
+  height: 64px;
+  place-items: center;
+  margin: 0 auto 12px;
+  border-radius: 18px;
+  background: var(--primary-soft);
+  color: var(--primary);
+}
+
+.scan-identify-icon svg {
+  width: 32px;
+  height: 32px;
+}
+
 .scan-camera-button {
   border-color: rgba(154, 216, 167, 0.24);
   background: linear-gradient(135deg, #24683b, #31945b);
@@ -2704,6 +2720,10 @@ body.intro-active {
   .scan-page > .scan-identify-card,
   .scan-page > .scan-inventory-card {
     flex: 1 0 auto;
+  }
+
+  .scan-page > .scan-identify-card {
+    flex: 0 0 auto;
   }
 
   .scan-page .scan-inventory-grid {
@@ -2765,6 +2785,37 @@ body.intro-active {
 
   .lockin-footer {
     margin-top: 52px;
+  }
+}
+
+@media (max-width: 640px) and (max-height: 700px) {
+  .scan-identify-card {
+    padding: 14px;
+  }
+
+  .scan-identify-icon {
+    width: 48px;
+    height: 48px;
+    margin-bottom: 8px;
+  }
+
+  .scan-identify-icon svg {
+    width: 24px;
+    height: 24px;
+  }
+
+  .scan-identify-card h2.page-title {
+    margin-bottom: 10px;
+    font-size: clamp(1.5rem, 7vw, 2rem);
+  }
+
+  .scan-camera-button {
+    min-height: 44px;
+  }
+
+  .scan-identify-description {
+    font-size: 0.78rem;
+    line-height: 1.35;
   }
 }
 

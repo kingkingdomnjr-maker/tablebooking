@@ -873,17 +873,17 @@ export function renderScanView(container, ctx) {
 
   container.innerHTML = `
     <section class="card scan-identify-card" style="text-align:center;">
-      <div style="width:64px;height:64px;border-radius:18px;background:var(--primary-soft);color:var(--primary);display:grid;place-items:center;margin:0 auto 12px;">
+      <div class="scan-identify-icon" aria-hidden="true">
         <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
           <path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2" />
           <rect x="7" y="7" width="10" height="10" rx="1" />
         </svg>
       </div>
       <h2 class="page-title">Identify Table or Chair QR</h2>
-      <p class="muted" style="margin:6px 0 16px;">
+      <button type="button" class="btn btn-primary btn-block scan-camera-button" id="open-identify-scanner">Open Camera QR Scanner</button>
+      <p class="muted scan-identify-description" style="margin:10px 0 0;">
         Scan the QR code stuck on any study table (T1–T3) or chair (C1–C6) to identify it and check its live availability.
       </p>
-      <button type="button" class="btn btn-primary btn-block scan-camera-button" id="open-identify-scanner">Open Camera QR Scanner</button>
     </section>
 
     ${
